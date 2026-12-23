@@ -668,7 +668,6 @@ dayjs.extend(duration);
 
 const leavePageMsg = "Do you really want to leave? you have unsaved changes!";
 
-// eslint-disable-next-line no-unused-vars
 let feedInterval;
 
 const favicon = new Favico({
@@ -738,6 +737,7 @@ export default {
             updateCountdown: null,
             updateCountdownText: null,
             loading: true,
+            isUnmounted: false,
             incidentHistory: [],
             incidentHistoryLoading: false,
             incidentHistoryNextCursor: null,
@@ -1027,6 +1027,10 @@ export default {
 
         this.getData()
             .then((res) => {
+                if (this.isUnmounted) {
+                    return;
+                }
+
                 this.config = res.data.config;
 
                 if (!this.config.domainNameList) {
@@ -1069,6 +1073,11 @@ export default {
             this.edit();
         }
     },
+    beforeUnmount() {
+        this.isUnmounted = true;
+        clearInterval(feedInterval);
+        clearInterval(this.updateCountdown);
+    },
     methods: {
         /**
          * Get status page data
@@ -1104,6 +1113,10 @@ export default {
             // If editMode, it will use the data from websocket.
             if (!this.editMode) {
                 axios.get("/api/status-page/heartbeat/" + this.slug).then((res) => {
+                    if (this.isUnmounted) {
+                        return;
+                    }
+
                     const { heartbeatList, uptimeList } = res.data;
 
                     this.$root.heartbeatList = heartbeatList;
